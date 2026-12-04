@@ -123,7 +123,8 @@ product.onchange=()=>listCompanies();
 request('/api/product-admin').then(({products})=>{
  catalog=products;
  product.replaceChildren(...catalog.map(x=>{const option=node('option',x.name+(x.connected?'':' (not connected)'));option.value=x.id;return option;}));
- product.value=catalog.find(x=>x.connected)?.id||catalog[0]?.id||'';
- product.disabled=false;return listCompanies();
+ const query=new URLSearchParams(location.search), target=query.get('product');
+ product.value=catalog.find(x=>x.connected&&x.id===target)?.id||catalog.find(x=>x.connected)?.id||catalog[0]?.id||'';
+ product.disabled=false;return listCompanies(query.get('company'));
 }).catch(e=>status('',e.message));
 })();

@@ -12,3 +12,9 @@ section{margin-top:2rem;padding:clamp(.8rem,3vw,1.5rem);background:#151f29;borde
 dialog{font:inherit;color:inherit;background:#151f29;border:1px solid var(--stroke);border-radius:.8rem;width:min(88vw,36rem);max-height:85vh;padding:1.2rem;box-sizing:border-box}dialog::backdrop{background:#060a0ebf}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:.8rem}.field label,.field input,.field select{display:block}.field input,.field select{width:100%;box-sizing:border-box}
 .check{display:flex;align-items:center;gap:.6rem}.check input{width:auto}.password-actions{margin:.4rem 0}.hint{font-size:.9rem}#error,#form-error{color:#ffbdb4}#notice{min-height:1.5em;margin:.8rem 0}
+
+.plan-card{border:1px solid var(--stroke);border-radius:.65rem;padding:1rem;min-width:0}
+.plan-card h3{margin:.1rem 0 .45rem}.plan-card p{overflow-wrap:anywhere}.plan-card .actions{align-items:flex-start}
+summary{font-size:1.16rem;font-weight:650;cursor:pointer;margin:.2rem 0 .65rem}
+#companies [aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#company-editor .field{margin-bottom:.7rem}

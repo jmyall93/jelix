@@ -2,22 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Product Accounts | Company HQ</title>
-<link rel="stylesheet" href="/product-accounts.css"><script src="/product-accounts.js" defer></script>
+<title>Company Subscriptions | Company HQ</title>
+<link rel="stylesheet" href="/product-accounts.css"><script src="/company-accounts.js" defer></script>
 </head>
 <body><main class="shell">
-<a href="/owner-hq.html">← Company HQ</a>
-<header><p class="eyebrow">REYLEX / OWNER ONLY</p><h1>Product Accounts</h1>
-<p>Manage companies, seats and user access in each product. Changes save to the selected product’s own account records. Seat limits do not charge a customer.</p></header>
-<div class="toolbar"><label for="product">Product</label><select id="product" disabled><option>Loading…</option></select></div>
+<div class="actions"><a href="/owner-hq.html">← Company HQ</a><a href="/product-directory.html">View accounts by product</a></div>
+<header><p class="eyebrow">REYLEX / OWNER ONLY</p><h1>Company Subscriptions</h1>
+<p>Open a company to add or link products, set each plan tier and manage seat limits. Changes save in the selected product. This page does not change billing.</p></header>
 <p id="notice" role="status" aria-live="polite"></p><p id="error" role="alert"></p>
-<div id="console" hidden>
-<section aria-labelledby="companies-title"><div class="section-head"><h2 id="companies-title">Companies</h2><button type="button" id="new-company">Add company</button></div><div id="companies"></div></section>
-<section id="members" hidden aria-labelledby="members-title"><div class="section-head"><h2 id="members-title">Company users</h2><button type="button" id="new-user">Add user</button></div><div id="users"></div></section>
-</div>
-<dialog id="editor" aria-labelledby="dialog-title"><form id="edit-form">
-<div class="section-head"><h2 id="dialog-title"></h2><button type="button" id="close" class="secondary">Cancel</button></div>
-<div id="fields"></div><p id="form-error" role="alert"></p>
-<button id="save" type="submit">Save changes</button>
+<section aria-labelledby="companies-title"><div class="section-head"><h2 id="companies-title">Companies</h2><button type="button" id="add-company" disabled>Add company</button></div><div id="companies"></div></section>
+<section id="workspace" hidden aria-labelledby="workspace-title"><h2 id="workspace-title"></h2><p id="workspace-code" class="meta"></p><div id="plans" class="grid"></div></section>
+<section id="existing-section" hidden aria-labelledby="existing-title"><details id="existing-details"><summary id="existing-title">Existing product companies not yet linked</summary><p class="meta">Start with one of these to create an HQ company without duplicating its existing product account. Link its other product accounts from that company.</p><div id="existing"></div></details></section>
+<dialog id="company-editor" aria-labelledby="dialog-title"><form id="company-form">
+<div class="section-head"><h2 id="dialog-title"></h2><button type="button" id="cancel" class="secondary">Cancel</button></div>
+<div id="fields"></div><p id="form-error" role="alert"></p><button id="save" type="submit">Save</button>
 </form></dialog>
 </main></body></html>

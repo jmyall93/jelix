@@ -41,5 +41,45 @@ window.saveBrand=()=>{state.company.brand=$('#brandInput').value||'REYLEX';state
 window.resetDemo=()=>{if(confirm('Reset Owner HQ local data?')){localStorage.removeItem(KEY);location.reload()}}
 renderAll();
 
-// Product connection registry is deliberately explicit: no fake live telemetry.
-(function(){const el=document.getElementById('productConnections');if(!el)return;const products=[['JWorks','13.4.0','JWORKS_URL'],['PULSE','0.6','PULSE_URL'],['TRACE','2.2.5','TRACE_URL']];const stored=JSON.parse(localStorage.getItem('reylex.product.urls')||'{}');function render(){el.innerHTML=products.map(([name,version,key])=>{const u=stored[key]||'';return `<div class="connect-tile"><small>PRODUCT / ${version}</small><h3>${name}</h3><p>${u?'Website link configured. Live API integration is not yet enabled.':'Not connected. Configure a product URL to open its application.'}</p><input style="width:100%;background:#0a1011;border:1px solid #384244;color:#fff;padding:10px" placeholder="https://your-product.workers.dev" value="${u.replaceAll('&','&amp;').replaceAll('"','&quot;')}" data-url="${key}"><p><a href="${/^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9/_-]*)?$/i.test(u)?u:'#'}" ${u?'target="_blank" rel="noopener noreferrer"':''}>Open ${name} ↗</a></p></div>`}).join('');el.querySelectorAll('[data-url]').forEach(input=>input.addEventListener('change',()=>{let u=input.value.trim();if(u&&!/^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9/_-]*)?$/i.test(u)){alert('Use a valid HTTPS application URL');return}stored[input.dataset.url]=u;localStorage.setItem('reylex.product.urls',JSON.stringify(stored));render()}))}render()})();
+// One shared product directory; per-browser private overrides remain optional.
+(function(){
+ const products=globalThis.REYLEX_PRODUCT_DIRECTORY||[];
+ const key='reylex.product.urls';
+ const storageKeys={jworks:'JWORKS_URL',pulse:'PULSE_URL',trace:'TRACE_URL'};
+ const shortcuts=document.getElementById('hqLaunchLinks');
+ const connections=document.getElementById('productConnections');
+ function safeURL(value){
+  if(typeof value!=='string'||!value.trim())return null;
+  try{const u=new URL(value.trim());return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
+ }
+ let overrides={};
+ try{const raw=JSON.parse(localStorage.getItem(key)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))overrides=raw;}catch{}
+ function link(label,url,external=true){
+  const a=document.createElement('a');a.textContent=label;a.href=url;
+  if(external){a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',label+' (opens in a new tab)');}
+  return a;
+ }
+ function copy(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
+ function render(){
+  if(shortcuts)shortcuts.replaceChildren(link('REYLEX corporate site','/',false),...products.map(p=>link(p.label,safeURL(overrides[storageKeys[p.id]])||p.url)));
+  if(!connections)return;
+  connections.replaceChildren(...products.map(p=>{
+   const k=storageKeys[p.id],custom=safeURL(overrides[k]),tile=document.createElement('div');tile.className='connect-tile';
+   const label=document.createElement('label'),input=document.createElement('input'),message=copy('p','');message.setAttribute('role','status');
+   input.type='url';input.placeholder=p.url;input.value=custom||'';input.className='product-url';label.append(copy('span','Optional private URL for '+p.name),input);
+   const action=link(p.label,custom||p.url);
+   tile.append(copy('small',p.status),copy('h3',p.name),copy('p','Use the verified default or set a private override for this browser.'),action,label,message);
+   input.addEventListener('change',()=>{
+    const url=safeURL(input.value);
+    if(input.value.trim()&&!url){message.textContent='Enter an HTTPS URL without embedded credentials.';return;}
+    const next={...overrides};if(url)next[k]=url;else delete next[k];
+    try{localStorage.setItem(key,JSON.stringify(next));}catch{message.textContent='This browser could not save the URL. No link changed.';return;}
+    overrides=next;action.href=url||p.url;input.value=url||'';
+    if(shortcuts)shortcuts.replaceChildren(link('REYLEX corporate site','/',false),...products.map(entry=>link(entry.label,safeURL(overrides[storageKeys[entry.id]])||entry.url)));
+    message.textContent=url?'Private link saved in this browser.':'Verified default restored.';
+   });
+   return tile;
+  }));
+ }
+ render();
+})();

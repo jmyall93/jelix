@@ -1,3 +1,4 @@
+import {pbkdf2} from 'node:crypto';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(msg,status)=>json({error:msg},status);
 const kinds=new Set(['lead','customer','quote','milestone','campaign','release','task','product','idea','integration','subscription','entitlement','ticket','onboarding','invoice','setting']);
@@ -6,7 +7,11 @@ const cookieName='jelix_owner_session';
 function b64url(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64(str){return Uint8Array.from(atob(str.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-str.length%4)%4)),c=>c.charCodeAt(0))}
 async function hmac(key,value){const k=await crypto.subtle.importKey('raw',encoder.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64url(new Uint8Array(await crypto.subtle.sign('HMAC',k,encoder.encode(value))))}
-async function passwordDigest(password,salt){const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);return b64url(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(salt),iterations:310000,hash:'SHA-256'},key,256)))}
+// Keep existing 310,000-iteration SHA-256 verifiers compatible on Workers.
+async function passwordDigest(password,salt){
+ const result=await new Promise((resolve,reject)=>pbkdf2(password,salt,310000,32,'sha256',(error,key)=>error?reject(error):resolve(key)));
+ return b64url(result);
+}
 function constantEqual(a,b){if(typeof a!=='string'||typeof b!=='string')return false;let diff=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)diff|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return diff===0}
 function secureHeaders(extra={}){return {'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',...extra}}
 async function auth(req,env){
@@ -19,6 +24,29 @@ async function auth(req,env){
  }catch{return null}
 }
 const protectedFiles=new Set(['/owner-hq.html','/owner-hq.js','/owner-hq.css','/quotes.js','/v3.html','/v3.js','/quote-intelligence.html','/quote-intelligence.js','/quote-intelligence.css']);
+const publicPages=new Set(['about','contact','products','platform','portal','index','owner-login']);
+const publicFiles=new Set([...Array.from(publicPages,page=>'/'+page+'.html'),'/app.js','/config.js','/owner-login.js','/platform.css','/product-directory.js','/styles.css']);
+function canonicalPath(path){
+ const normal=path.replace(/\/+$/,'')||'/';
+ if(normal==='/')return '/index.html';
+ if(!normal.includes('.',1)){
+  const html=normal+'.html';
+  if(protectedFiles.has(html)||publicPages.has(normal.slice(1)))return html;
+ }
+ return normal;
+}
+function isLoopback(host){return ['localhost','127.0.0.1','[::1]'].includes(host);}
+function noStore(response){
+ const headers=new Headers(response.headers);headers.set('cache-control','no-store');
+ headers.set('x-frame-options','DENY');
+ return new Response(response.body,{status:response.status,headers});
+}
+function fetchAsset(request,env,url,path){
+ if(url.pathname===path)return env.ASSETS.fetch(request);
+ const target=new URL(url);target.pathname=path;
+ return env.ASSETS.fetch(new Request(target,request));
+}
+
 async function login(req,env){
  if(!env.DB||!env.OWNER_EMAIL||!env.OWNER_PASSWORD_HASH||!env.OWNER_PASSWORD_SALT||!env.SESSION_SECRET)return err('Administrator login is not configured.',503);
  let body;try{body=await req.json()}catch{return err('Invalid request',400)}
@@ -42,20 +70,35 @@ async function login(req,env){
 }
 async function log(db,actor,action,kind,id){await db.prepare('INSERT INTO audit (id,actor,action,kind,record_id,at) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),actor,action,kind,id,new Date().toISOString()).run()}
 export default {async fetch(req,env){
- const url=new URL(req.url),path=url.pathname;
- const devMode=env.DEVELOPMENT_MODE==='true';
- if(devMode&&path==='/owner-login.html')return Response.redirect(new URL('/owner-hq.html',req.url).toString(),302);
- if(path==='/api/health')return json({service:'REYLEX HQ v5',status:'configured',database:!!env.DB,authentication:devMode?'DEVELOPMENT MODE - NO AUTHENTICATION':'Built-in administrator session'});
- if(path==='/api/auth/login'&&req.method==='POST')return login(req,env);
- if(path==='/api/auth/logout'&&req.method==='POST')return new Response(JSON.stringify({ok:true}),{headers:secureHeaders({'content-type':'application/json','set-cookie':`${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`})});
- if(!path.startsWith('/api/')&&!protectedFiles.has(path))return env.ASSETS.fetch(req);
- const actor=devMode?'development-owner':await auth(req,env);
- if(!actor){if(path.startsWith('/api/'))return err('Administrator login required',401);
- return Response.redirect(new URL('/owner-login.html',req.url).toString(),302)}
- if(!devMode&&path.startsWith('/api/')&&!['GET','HEAD','OPTIONS'].includes(req.method)){
+ const url=new URL(req.url),path=canonicalPath(url.pathname);
+ const privateAsset=protectedFiles.has(path);
+ const isAPI=url.pathname.startsWith('/api/');
+ const devMode=env.DEVELOPMENT_MODE==='true'&&isLoopback(url.hostname);
+ if(isAPI&&path==='/api/health')return json({service:'REYLEX HQ v5',status:'ok',database:!!env.DB,authentication:devMode?'Local development only':'Built-in administrator session'});
+ if(isAPI&&['/api/auth/login','/api/auth/logout'].includes(path)&&req.method==='POST'){
   const origin=req.headers.get('Origin');if(!origin||origin!==url.origin)return err('Invalid request origin',403);
  }
- if(!path.startsWith('/api/'))return env.ASSETS.fetch(req);
+ if(isAPI&&path==='/api/auth/login'&&req.method==='POST')return login(req,env);
+ if(isAPI&&path==='/api/auth/logout'&&req.method==='POST')return new Response(JSON.stringify({ok:true}),{headers:secureHeaders({'content-type':'application/json','set-cookie':`${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`})});
+ if(!isAPI&&!privateAsset){
+  if(!publicFiles.has(path))return new Response('Page not found',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
+  if(path==='/owner-login.html'){
+   if(devMode)return Response.redirect(new URL('/owner-hq.html',url),302);
+   if(url.pathname.endsWith('/'))return Response.redirect(new URL(path,url),302);
+   return noStore(await fetchAsset(req,env,url,path));
+  }
+  return fetchAsset(req,env,url,path);
+ }
+ const actor=devMode?'development-owner':await auth(req,env);
+ if(!actor){if(isAPI)return err('Administrator login required',401);
+  return noStore(Response.redirect(new URL('/owner-login.html',url),302));}
+ if(!devMode&&isAPI&&!['GET','HEAD','OPTIONS'].includes(req.method)){
+  const origin=req.headers.get('Origin');if(!origin||origin!==url.origin)return err('Invalid request origin',403);
+ }
+ if(!isAPI){
+  if(url.pathname.endsWith('/'))return noStore(Response.redirect(new URL(path,url),302));
+  return noStore(await fetchAsset(req,env,url,path));
+ }
  if(!env.DB)return err('D1 database not configured. See SETUP.md.',503);
  if(path==='/api/me')return json({email:actor,role:'owner'});
  if(path==='/api/audit'&&req.method==='GET'){const r=await env.DB.prepare('SELECT * FROM audit ORDER BY at DESC LIMIT 100').all();return json(r.results)}

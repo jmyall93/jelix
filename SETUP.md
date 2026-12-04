@@ -1,15 +1,28 @@
-# JELIX v3.2 — Development Mode (authentication optional)
+# REYLEX website and Owner HQ setup
 
-## Quick setup (testing only)
-1. Upload this package to your GitHub `jmyall93/jelix` repository, preserving the `public/`, `src/`, and `migrations/` folders. Commit to `main`.
-2. In Cloudflare Workers & Pages → `jelix` → Settings → Variables and Secrets, add a **Text** variable named `DEVELOPMENT_MODE` with value **`true`** (lowercase). Save and deploy the latest version if prompted.
-3. Open `/owner-hq.html` directly. No username, password, salt, hash or session secret is needed.
-4. For D1-backed features, apply `migrations/0001_init.sql` in the `jelix-production` D1 Console if not already applied.
+The Worker serves the public site from `public/`. Product listings are maintained
+in `public/product-directory.js`. After changing a product destination, run
+`node scripts/sync-product-links.mjs` and commit the generated public pages.
+Owner HQ reads the same directory; existing optional overrides remain local to
+the browser and are not published to the marketing site.
 
-## IMPORTANT: PUBLIC ACCESS
-With `DEVELOPMENT_MODE=true`, **anyone who knows the site address can access Owner HQ and its database APIs and can read, create, change or delete records**. Do not enter real customer data, financial information, tokens or sensitive information. Use only fabricated test records. Do not advertise or distribute the URL.
+## Before deploying to the live Worker
 
-## Before going live
-Set `DEVELOPMENT_MODE=false` (or remove the variable) and redeploy. The existing built-in Owner HQ login then becomes mandatory again, requiring `OWNER_EMAIL`, `OWNER_PASSWORD_SALT`, `OWNER_PASSWORD_HASH`, and `SESSION_SECRET` configured per the v3.1 setup. Confirm unauthenticated `/api/records/customer` returns HTTP 401 and `/owner-hq.html` redirects to `/owner-login.html`. Complete a security review before using real data.
+- Keep the existing D1 binding. Confirm both existing migrations
+  (`0001_init.sql` and `0002_login_attempts.sql`) have been applied. This update
+  adds no migration and does not change existing records.
+- Confirm the intended owner sign-in is configured with `OWNER_EMAIL`,
+  `OWNER_PASSWORD_SALT`, `OWNER_PASSWORD_HASH` and `SESSION_SECRET` in
+  Cloudflare. Use private, secure setup, and never put credentials in the repo.
+- Production no longer permits development-mode sign-in. A development
+  bypass is only possible on the local loopback server when explicitly enabled.
+- After deployment, confirm public pages load without sign-in; unauthenticated
+  HQ requests should go to the sign-in page and private APIs should reject
+  anonymous requests. Verify owner access in an authorized session before
+  entering any real company data.
+- Add the custom domain only once DNS is available and the binding is verified.
+  Do not assume the public site’s availability implies the HQ is production-ready.
 
-This package keeps `assets.directory` set to `./public` so `.git`, Worker source, migrations and Wrangler configuration are not uploaded as public static assets.
+## Test
+
+From the repository root, run `node --test tests/reylex.test.mjs`.

@@ -1,4 +1,3 @@
-
 {
   "name": "jelix",
   "main": "src/worker.js",
@@ -18,6 +17,13 @@
   ],
   "vars": {
     "DEVELOPMENT_MODE": "false"
-  }
+  },
+  "services": [
+    {
+      "binding": "PULSE_ADMIN",
+      "service": "pulse",
+      "entrypoint": "CompanyHQ"
+    }
+  ]
 }
 

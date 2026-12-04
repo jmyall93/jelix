@@ -1,3 +1,4 @@
+import {productAdmin} from './product-admin.js';
 import {pbkdf2} from 'node:crypto';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(msg,status)=>json({error:msg},status);
@@ -54,7 +55,7 @@ async function enroll(req,env){
  if(!result.meta.changes)return invalid();
  return json({ok:true},201);
 }
-const protectedFiles=new Set(['/owner-hq.html','/owner-hq.js','/owner-hq.css','/quotes.js','/v3.html','/v3.js','/quote-intelligence.html','/quote-intelligence.js','/quote-intelligence.css']);
+const protectedFiles=new Set(['/product-accounts.html','/product-accounts.js','/product-accounts.css','/owner-hq.html','/owner-hq.js','/owner-hq.css','/quotes.js','/v3.html','/v3.js','/quote-intelligence.html','/quote-intelligence.js','/quote-intelligence.css']);
 const publicPages=new Set(['about','contact','products','platform','portal','index','owner-login','owner-setup']);
 const publicFiles=new Set([...Array.from(publicPages,page=>'/'+page+'.html'),'/app.js','/config.js','/owner-login.js','/owner-setup.js','/platform.css','/product-directory.js','/styles.css']);
 function canonicalPath(path){
@@ -138,6 +139,7 @@ export default {async fetch(req,env){
   if(url.pathname.endsWith('/'))return noStore(Response.redirect(new URL(path,url),302));
   return noStore(await fetchAsset(req,env,url,path));
  }
+ if(path==='/api/product-admin'||path.startsWith('/api/product-admin/'))return productAdmin(req,env,actor,path);
  if(!env.DB)return err('D1 database not configured. See SETUP.md.',503);
  if(path==='/api/me')return json({email:actor,role:'owner'});
  if(path==='/api/audit'&&req.method==='GET'){const r=await env.DB.prepare('SELECT * FROM audit ORDER BY at DESC LIMIT 100').all();return json(r.results)}

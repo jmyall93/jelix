@@ -9,6 +9,11 @@ function unb64(str){return Uint8Array.from(atob(str.replace(/-/g,'+').replace(/_
 async function hmac(key,value){const k=await crypto.subtle.importKey('raw',encoder.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64url(new Uint8Array(await crypto.subtle.sign('HMAC',k,encoder.encode(value))))}
 // Keep existing 310,000-iteration SHA-256 verifiers compatible on Workers.
 async function passwordDigest(password,salt){
+ if(salt.startsWith('v2.')){
+  const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encoder.encode(salt),iterations:100000},key,256);
+  return b64url(new Uint8Array(bits));
+ }
  const result=await new Promise((resolve,reject)=>pbkdf2(password,salt,310000,32,'sha256',(error,key)=>error?reject(error):resolve(key)));
  return b64url(result);
 }
@@ -35,15 +40,16 @@ async function enroll(req,env){
  const invalid=()=>err('This setup invitation is invalid, expired, or already used.',404);
  if(!env.DB||await ownerConfig(env))return invalid();
  let body;try{body=await req.json()}catch{return invalid()}
- const {token,password}=body||{};
+ const {token,password,check_only}=body||{};
  if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))return invalid();
  const digest=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(token))));
  const pending=await env.DB.prepare('SELECT setup_hash,setup_expires FROM owner_account WHERE id=1 AND password_hash IS NULL').first();
  if(!pending||pending.setup_expires<=Date.now()||!constantEqual(digest,pending.setup_hash))return invalid();
- if(typeof password!=='string'||password.length<16||password.length>128||password.trim().length<16)return err('Use a password of 16 to 128 characters.',400);
- const salt=b64url(crypto.getRandomValues(new Uint8Array(24)));
+ if(typeof password!=='string'||password.length<24||password.length>128||password.trim().length<24)return err('Use a strong password of 24 to 128 characters.',400);
+ const salt='v2.'+b64url(crypto.getRandomValues(new Uint8Array(24)));
  const key=b64url(crypto.getRandomValues(new Uint8Array(32)));
  const passwordVerifier=await passwordDigest(password,salt);
+ if(check_only===true)return json({ready:true});
  const result=await env.DB.prepare('UPDATE owner_account SET password_salt=?,password_hash=?,session_key=?,setup_hash=NULL,setup_expires=NULL WHERE id=1 AND password_hash IS NULL AND setup_hash=? AND setup_expires>?').bind(salt,passwordVerifier,key,digest,Date.now()).run();
  if(!result.meta.changes)return invalid();
  return json({ok:true},201);
@@ -104,8 +110,13 @@ export default {async fetch(req,env){
  if(isAPI&&['/api/auth/login','/api/auth/logout','/api/auth/enroll'].includes(path)&&req.method==='POST'){
   const origin=req.headers.get('Origin');if(!origin||origin!==url.origin)return err('Invalid request origin',403);
  }
- if(isAPI&&path==='/api/auth/enroll'&&req.method==='POST')return enroll(req,env);
- if(isAPI&&path==='/api/auth/login'&&req.method==='POST')return login(req,env);
+ if(isAPI&&['/api/auth/enroll','/api/auth/login'].includes(path)&&req.method==='POST'){
+  try{return await (path.endsWith('/enroll')?enroll(req,env):login(req,env));}
+  catch(error){
+   console.error('REYLEX auth action failed',path,String(error?.message||error));
+   return err('Company HQ couldn’t complete this request. Please try again shortly.',503);
+  }
+ }
  if(isAPI&&path==='/api/auth/logout'&&req.method==='POST')return new Response(JSON.stringify({ok:true}),{headers:secureHeaders({'content-type':'application/json','set-cookie':`${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`})});
  if(!isAPI&&!privateAsset){
   if(!publicFiles.has(path))return new Response('Page not found',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});

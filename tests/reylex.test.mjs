@@ -137,13 +137,16 @@ test('owner invite is expiring, single-use, private and creates a usable sign-in
  assert.equal((await enroll(randomBytes(32).toString('base64url'))).status,404);
  assert.equal((await enroll(token,'too short')).status,400);
  assert.equal((await enroll(token,password,'https://foreign.fixture.invalid')).status,403);
+ const probe=await call('/api/auth/enroll',{method:'POST',headers:originHeaders,body:JSON.stringify({token,password,check_only:true})});
+ assert.equal(probe.status,200);
+ assert.equal(sqlite.prepare('SELECT password_hash FROM owner_account').get().password_hash,null);
  const raced=await Promise.all([enroll(token),enroll(token)]);
  assert.deepEqual(raced.map(r=>r.status).sort(),[201,404]);
  assert.equal((await enroll(token)).status,404);
  const account=sqlite.prepare('SELECT * FROM owner_account').get();
  assert.equal(account.setup_hash,null);
  assert.equal(account.setup_expires,null);
- assert.equal(account.password_hash,pbkdf2Sync(password,account.password_salt,310000,32,'sha256').toString('base64url'));
+ assert.equal(account.password_hash,pbkdf2Sync(password,account.password_salt,100000,32,'sha256').toString('base64url'));
  const login=await call('/api/auth/login',{method:'POST',headers:originHeaders,body:JSON.stringify({email,password})});
  assert.equal(login.status,200);
  const cookie=login.headers.get('Set-Cookie').split(';')[0];

@@ -27,7 +27,8 @@ if(!/^[A-Za-z0-9_-]{43}$/.test(token)){
     submit.disabled=true;
     try{
       const res=await fetch('/api/auth/enroll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password:password.value})});
-      const msg=await res.json();
+      const msg=await res.json().catch(()=>null);
+      if(!msg)throw Error('Company HQ returned an unexpected server response. Your invitation may still be valid.');
       if(!res.ok)throw Error(msg.error||'Setup did not complete.');
       form.reset();token='';form.hidden=true;
       state.textContent='Password saved. Use Company HQ sign-in below.';

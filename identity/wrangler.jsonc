@@ -1,10 +1,14 @@
 {
   "name": "reylex-id",
   "main": "src/worker.js",
+  "keep_vars": true,
   "compatibility_date": "2026-10-06",
   "vars": {
     "IDENTITY_PILOT": "false"
   },
+  "services": [
+    { "binding": "HQ_ACCESS", "service": "jelix", "entrypoint": "IdentityAccess" }
+  ],
   "triggers": {
     "crons": [
       "17 * * * *"

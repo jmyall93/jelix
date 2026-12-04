@@ -17,7 +17,8 @@
   ],
   "vars": {
     "DEVELOPMENT_MODE": "false",
-    "REYLEX_ID_HQ_PILOT": "false"
+    "REYLEX_ID_HQ_PILOT": "true",
+    "REYLEX_OIDC_ISSUER": "https://dev-6wwz0oenqsr4rg4t.us.auth0.com/"
   },
   "services": [
     {

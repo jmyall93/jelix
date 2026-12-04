@@ -7,7 +7,7 @@ const products=Object.freeze({
 });
 const encoder=new TextEncoder(),flowCookie='__Host-reylex_flow',sessionCookie='__Host-reylex_id';
 const cookie=(name,value,maxAge)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+maxAge;
-const head={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"};
+const head={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; form-action 'self' https://pulse.jeffmyall6.workers.dev https://trace.jeffmyall6.workers.dev https://jworks.jeffmyall6.workers.dev; base-uri 'none'; frame-ancestors 'none'"};
 const html=(body,status=200)=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REYLEX ID</title><main><h1>REYLEX ID</h1>'+body+'</main></html>',{status,headers:{...head,'Content-Type':'text/html; charset=utf-8'}});
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{...head,'Content-Type':'application/json; charset=utf-8'}});
 const enc=v=>btoa(String.fromCharCode(...v)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');

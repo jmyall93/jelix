@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Subscriptions | Company HQ</title><link rel="stylesheet" href="/product-accounts.css"><script defer src="/subscriptions.js"></script></head>
+<body><main class="shell">
+<a href="/owner-hq.html">← Company HQ</a>
+<header><p class="eyebrow">REYLEX / OWNER ONLY</p><h1>Subscriptions</h1>
+<p>Manage which customers can launch products using their central sign-in. This pilot does not collect payments, change a product’s seats or plan, or disable existing product sign-ins. Use <a href="/product-accounts.html">Product Accounts</a> for native plans, seats and member administration.</p></header>
+<p id="feedback" role="status" aria-live="polite"></p><p id="issue" role="alert"></p>
+<section aria-labelledby="grant-title"><h2 id="grant-title">Grant subscription access</h2>
+<form id="grant-form"><div class="grid">
+<label class="field">Central organization ID<input id="organization" required maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,79}" placeholder="e.g. north-pilot"></label>
+<label class="field">Product<select id="grant-product" required></select></label>
+<label class="field">Native product company<select id="grant-company" required></select></label>
+<label class="field">End date (optional, end of day UTC)<input id="grant-end" type="date"></label>
+</div><button id="grant-submit" type="submit" disabled>Grant central access</button></form></section>
+<section aria-labelledby="subscriptions-title"><h2 id="subscriptions-title">Product access</h2><div id="subscriptions"></div></section>
+<section id="links-pane" aria-labelledby="links-title" hidden><h2 id="links-title">Linked identities</h2>
+<p id="issuer-info" class="hint"></p>
+<form id="link-form"><div class="grid">
+<label class="field">Exact identity provider subject<input id="native-subject" required maxlength="255" autocomplete="off" placeholder="Never use an email or display name as a substitute"></label>
+<label class="field">Active native user<select id="native-user" required></select></label>
+</div><button id="link-submit" type="submit" disabled>Link identity</button></form><div id="links"></div></section>
+</main></body></html>

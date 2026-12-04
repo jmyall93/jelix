@@ -40,9 +40,21 @@ private service bindings and a product-specific browser verifier.
    native, platform-admin or Owner HQ logins.
 
 Plan and seat limits remain on each product and are managed from Owner HQ
-**Product Accounts**. The pilot access grant can expire or be suspended without
+**Company Subscriptions**. The pilot access grant can expire or be suspended without
 changing native users, native sessions or billing. Suspension stops new central
 launches; already-issued pilot product sessions can last up to 30 minutes.
 
 Run `npm test` from this folder for the local broker contract tests. The mock
 issuer tests are not a substitute for a real staged OIDC round trip.
+
+## Auth0 Free enrollment
+
+REYLEX ID is the single Auth0 application. Do not create a separate Auth0
+application for each product. Use a Regular Web Application, hosted Universal
+Login and an Auth0-hosted email/password connection. Disable public signup for
+the pilot and enroll a disposable test identity first. Use the tenant's default
+hostname; no custom domain or billing is needed for the initial pilot. Register
+only the exact callback for the intended rollout environment, use the issuer
+string from discovery (including its trailing slash if present), and enter
+`OIDC_CLIENT_SECRET` as a Cloudflare secret. Keep Company HQ as the authority
+for product access, plan labels and seats.

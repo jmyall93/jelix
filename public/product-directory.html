@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Product Accounts | Company HQ</title>
+<link rel="stylesheet" href="/product-accounts.css"><script src="/product-accounts.js" defer></script>
+</head>
+<body><main class="shell">
+<a href="/product-accounts.html">← Company subscriptions</a>
+<header><p class="eyebrow">REYLEX / OWNER ONLY</p><h1>Product directory</h1>
+<p>Manage companies, seats and user access in each product. Changes save to the selected product’s own account records. Seat limits do not charge a customer.</p></header>
+<div class="toolbar"><label for="product">Product</label><select id="product" disabled><option>Loading…</option></select></div>
+<p id="notice" role="status" aria-live="polite"></p><p id="error" role="alert"></p>
+<div id="console" hidden>
+<section aria-labelledby="companies-title"><div class="section-head"><h2 id="companies-title">Companies</h2><button type="button" id="new-company">Add company</button></div><div id="companies"></div></section>
+<section id="members" hidden aria-labelledby="members-title"><div class="section-head"><h2 id="members-title">Company users</h2><button type="button" id="new-user">Add user</button></div><div id="users"></div></section>
+</div>
+<dialog id="editor" aria-labelledby="dialog-title"><form id="edit-form">
+<div class="section-head"><h2 id="dialog-title"></h2><button type="button" id="close" class="secondary">Cancel</button></div>
+<div id="fields"></div><p id="form-error" role="alert"></p>
+<button id="save" type="submit">Save changes</button>
+</form></dialog>
+</main></body></html>

@@ -6,18 +6,8 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/api/*",
-      "/owner-hq.html",
-      "/owner-hq.js",
-      "/owner-hq.css",
-      "/quotes.js",
-      "/v3.html",
-      "/v3.js",
-      "/quote-intelligence.html",
-      "/quote-intelligence.js",
-      "/quote-intelligence.css"
-    ]
+    "html_handling": "none",
+    "run_worker_first": true
   },
   "d1_databases": [
     {
@@ -27,7 +17,7 @@
     }
   ],
   "vars": {
-    "DEVELOPMENT_MODE": "true"
+    "DEVELOPMENT_MODE": "false"
   }
 }
 

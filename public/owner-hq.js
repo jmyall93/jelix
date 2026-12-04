@@ -40,6 +40,7 @@ function renderAll(){renderProducts();renderCustomers();renderReleases();renderT
 window.saveBrand=()=>{state.company.brand=$('#brandInput').value||'REYLEX';state.company.legal=$('#legalInput').value;state.company.tagline=$('#taglineInput').value;save()};
 window.resetDemo=()=>{if(confirm('Reset Owner HQ local data?')){localStorage.removeItem(KEY);location.reload()}}
 renderAll();
+fetch('/api/me').then(r=>r.ok?r.json():null).then(data=>{const item=$('#subscriptionsNav');if(item&&data?.identity_access_pilot===true)item.hidden=false;}).catch(()=>{});
 
 // One shared product directory; per-browser private overrides remain optional.
 (function(){

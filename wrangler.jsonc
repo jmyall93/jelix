@@ -23,6 +23,16 @@
       "binding": "PULSE_ADMIN",
       "service": "pulse",
       "entrypoint": "CompanyHQ"
+    },
+    {
+      "binding": "JWORKS_ADMIN",
+      "service": "jworks",
+      "entrypoint": "CompanyHQ"
+    },
+    {
+      "binding": "TRACE_ADMIN",
+      "service": "trace",
+      "entrypoint": "CompanyHQ"
     }
   ]
 }

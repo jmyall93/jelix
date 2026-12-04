@@ -1,0 +1,20 @@
+{
+  "name": "reylex-id",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-06",
+  "vars": {
+    "IDENTITY_PILOT": "false"
+  },
+  "triggers": {
+    "crons": [
+      "17 * * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "ID_DB",
+      "database_name": "reylex-id-db",
+      "database_id": "3e8b85b5-97a8-4586-aa00-0615076b6e30"
+    }
+  ]
+}

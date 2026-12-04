@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {pbkdf2Sync} from 'node:crypto';
+import {pbkdf2Sync,randomBytes,createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {runInNewContext} from 'node:vm';
 import {DatabaseSync} from 'node:sqlite';
@@ -117,4 +117,35 @@ test('HQ owner signs in on local D1 fixture, private assets remain uncacheable, 
  assert.equal(logout.status,200);
  assert.match(logout.headers.get('Set-Cookie'),/Max-Age=0/);
  assert.equal((await call('/api/me')).status,401);
+});
+
+test('owner invite is expiring, single-use, private and creates a usable sign-in',async()=>{
+ const sqlite=new DatabaseSync(':memory:');
+ for(const f of ['0001_init.sql','0002_login_attempts.sql','0003_owner_account.sql'])sqlite.exec(read('migrations/'+f));
+ function prepare(text,args=[]){return{bind:(...next)=>prepare(text,next),run:async()=>({meta:{changes:Number(sqlite.prepare(text).run(...args).changes)}}),first:async()=>sqlite.prepare(text).get(...args)};}
+ const email='enrolled-owner@fixture.invalid',password='fixture-only-reylex-owner-setup-pass';
+ const token=randomBytes(32).toString('base64url');
+ const digest=createHash('sha256').update(token).digest('base64url');
+ const env={DB:{prepare},ASSETS:files};
+ const call=(p,opts={})=>worker.fetch(new Request(home+p,opts),env);
+ const enroll=(key,pw=password,origin=home)=>call('/api/auth/enroll',{method:'POST',headers:{...originHeaders,Origin:origin},body:JSON.stringify({token:key,password:pw})});
+ assert.equal((await call('/owner-setup.html')).headers.get('Cache-Control'),'no-store');
+ assert.equal((await enroll(token)).status,404);
+ sqlite.prepare('INSERT INTO owner_account(id,email,setup_hash,setup_expires) VALUES(1,?,?,?)').run(email,digest,Date.now()-1);
+ assert.equal((await enroll(token)).status,404);
+ sqlite.prepare('UPDATE owner_account SET setup_expires=?').run(Date.now()+1e5);
+ assert.equal((await enroll(randomBytes(32).toString('base64url'))).status,404);
+ assert.equal((await enroll(token,'too short')).status,400);
+ assert.equal((await enroll(token,password,'https://foreign.fixture.invalid')).status,403);
+ const raced=await Promise.all([enroll(token),enroll(token)]);
+ assert.deepEqual(raced.map(r=>r.status).sort(),[201,404]);
+ assert.equal((await enroll(token)).status,404);
+ const account=sqlite.prepare('SELECT * FROM owner_account').get();
+ assert.equal(account.setup_hash,null);
+ assert.equal(account.setup_expires,null);
+ assert.equal(account.password_hash,pbkdf2Sync(password,account.password_salt,310000,32,'sha256').toString('base64url'));
+ const login=await call('/api/auth/login',{method:'POST',headers:originHeaders,body:JSON.stringify({email,password})});
+ assert.equal(login.status,200);
+ const cookie=login.headers.get('Set-Cookie').split(';')[0];
+ assert.equal((await (await call('/api/me',{headers:{Cookie:cookie}})).json()).email,email);
 });

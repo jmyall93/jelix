@@ -8,12 +8,13 @@ the browser and are not published to the marketing site.
 
 ## Before deploying to the live Worker
 
-- Keep the existing D1 binding. Confirm both existing migrations
-  (`0001_init.sql` and `0002_login_attempts.sql`) have been applied. This update
-  adds no migration and does not change existing records.
-- Confirm the intended owner sign-in is configured with `OWNER_EMAIL`,
-  `OWNER_PASSWORD_SALT`, `OWNER_PASSWORD_HASH` and `SESSION_SECRET` in
-  Cloudflare. Use private, secure setup, and never put credentials in the repo.
+- Keep the existing D1 binding and apply migrations through `0003_owner_account.sql`.
+- Existing installations may retain their complete set of legacy owner environment
+  credentials. Otherwise provision a one-time invitation for the verified owner in
+  the owner account table. Keep the invitation short-lived; only its verifier
+  belongs in the database. Do not place it in Git or public support channels.
+- The owner sets and saves their own password on the private setup page. Only the
+  salted password verifier is stored; the initial invitation is cleared after use.
 - Production no longer permits development-mode sign-in. A development
   bypass is only possible on the local loopback server when explicitly enabled.
 - After deployment, confirm public pages load without sign-in; unauthenticated
